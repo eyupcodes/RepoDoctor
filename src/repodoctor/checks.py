@@ -44,12 +44,24 @@ _ROOT_TEST_DIRECTORIES = frozenset({"tests", "test", "__tests__", "spec", "specs
 _NESTED_TEST_DIRECTORIES = frozenset({"tests", "__tests__"})
 
 
+# Conventionally named test files for layouts without a test directory: Go and
+# JS/TS keep tests next to the code, small Python projects use flat files.
+_TEST_FILE_NAME = re.compile(
+    r"""^(?:
+        test_.+\.py | .+_test\.py | .+_test\.go | .+_spec\.rb | .+_test\.rb
+        | .+\.(?:test|spec)\.(?:[cm]?[jt]sx?)
+        | .+Tests?\.(?:java|kt)
+    )$""",
+    re.VERBOSE,
+)
+
+
 def _has_tests(snapshot: RepositorySnapshot) -> bool:
     return any(
         path in _ROOT_TEST_DIRECTORIES
         or path.rpartition("/")[2] in _NESTED_TEST_DIRECTORIES
         for path in snapshot.directories
-    )
+    ) or any(_TEST_FILE_NAME.match(path.rpartition("/")[2]) for path in snapshot.files)
 
 
 def _is_readme(path: str) -> bool:
