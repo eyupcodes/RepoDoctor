@@ -674,3 +674,39 @@ def test_secret_findings_still_fail_with_an_unignored_env_file(tmp_path):
 
     assert check.status is CheckStatus.FAIL
     assert check.paths == (".env:1 (credential assignment)",)
+
+
+@pytest.mark.parametrize(
+    "test_file",
+    [
+        "test_utils.py",
+        "pkg/utils_test.py",
+        "server_test.go",
+        "cmd/api/handler_test.go",
+        "src/button.test.tsx",
+        "src/api.spec.ts",
+        "lib/util.test.mjs",
+        "spec_helper_spec.rb",
+        "src/FooTest.java",
+        "src/BarTests.kt",
+    ],
+)
+def test_tests_check_accepts_conventionally_named_test_files(tmp_path, test_file):
+    path = tmp_path / test_file
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("x\n", encoding="utf-8")
+
+    assert _tests_status(tmp_path) is CheckStatus.PASS
+
+
+@pytest.mark.parametrize(
+    "file_name",
+    ["latest.py", "contest.go", "attest.js", "test.py", "button.test", "Test.java"]
+    + ["protest.rb", "tests.md", "test_notes.txt", "node_modules/pkg/a.test.js"],
+)
+def test_tests_check_ignores_lookalike_file_names(tmp_path, file_name):
+    path = tmp_path / file_name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("x\n", encoding="utf-8")
+
+    assert _tests_status(tmp_path) is CheckStatus.FAIL
