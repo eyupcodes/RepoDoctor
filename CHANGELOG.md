@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Dependabot proposes monthly, grouped updates for pip dependencies and GitHub Actions (#73).
 - CI runs `mypy --strict` on `src`; `mypy` is part of the `dev` extras (#45).
 
 ### Fixed
