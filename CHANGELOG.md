@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `readme` and `license` checks fail (and name the file) when the file is empty or only whitespace, instead of passing on the file name alone; unreadable files and a single non-empty candidate still count as present (#76).
 - `secret-risk` no longer reports attribute references after `=` (`self.token`, `args.password`), format-string templates (`f"{pw}"`, `"%s"`) or masked values (`"******"`, `"xxx"`) as credential assignments; literal values and YAML `key: a.b.c` are still reported (#53).
 - `secret-risk` now flags literal `SECRET_KEY` assignments (Django/Flask settings, `JWT_SECRET_KEY`, Rails `SECRET_KEY_BASE`); references and `SECRET_KEY_FILE` stay ignored (#51).
 - `secret-risk` now flags literal credentials in YAML list items (`- DB_PASSWORD=...`), camelCase keys (`apiKey: '...'`) and `passwd`, and ignores `process.env.X` references (#49).

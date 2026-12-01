@@ -103,8 +103,8 @@ repodoctor check examples/risky-repository
 
 | Check ID | Description | Pass Condition | Failure Penalty |
 |----------|-------------|----------------|-----------------|
-| `readme` | Project documentation | Exact root file: `README`, `README.md`, `README.txt`, `README.rst` | -15 |
-| `license` | Open source / project license | Exact root file: `LICENSE`, `LICENCE`, `COPYING`, `UNLICENSE`, `LICENSE-MIT` or `LICENSE-APACHE` (each also with `.md`/`.txt`) | -15 |
+| `readme` | Project documentation | Exact root file: `README`, `README.md`, `README.txt`, `README.rst`; fails if every match is empty or blank | -15 |
+| `license` | Open source / project license | Exact root file: `LICENSE`, `LICENCE`, `COPYING`, `UNLICENSE`, `LICENSE-MIT` or `LICENSE-APACHE` (each also with `.md`/`.txt`); fails if every match is empty or blank | -15 |
 | `gitignore` | VCS ignore patterns | Root `.gitignore` exists | -15 |
 | `tests` | Automated test suite | Root directory `tests/`, `test/`, `__tests__/`, `spec/` or `specs/` exists, or a `tests/` or `__tests__/` directory at any depth (not inside excluded directories such as `node_modules`, or a conventionally named test file such as `test_*.py`, `*_test.py`, `*_test.go`, `*.test.ts` / `*.spec.js`, `*_spec.rb` or `*Test.java`) | -15 |
 | `ci` | Continuous integration | Active workflow in `.github/workflows/*.yml` or `*.yaml`, or a root `.gitlab-ci.yml`, `.circleci/config.yml`, `azure-pipelines.yml`, `Jenkinsfile`, `.travis.yml` or `bitbucket-pipelines.yml` | -15 |
