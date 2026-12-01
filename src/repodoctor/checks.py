@@ -1,4 +1,5 @@
 import re
+from collections.abc import Callable
 from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 
@@ -271,10 +272,46 @@ def _unignored_env_files(snapshot: RepositorySnapshot) -> tuple[str, ...]:
     )
 
 
+_DOCUMENT_CHECKS = {"readme": _is_readme, "license": _is_license}
+
+
+def _blank_documents(
+    snapshot: RepositorySnapshot, matches: Callable[[str], bool]
+) -> tuple[str, ...]:
+    """Return the matching files if every one was read and holds only whitespace.
+
+    A file that could not be read (too large, binary, unreadable) is not known to
+    be blank, and one non-blank candidate is enough to count as documented.
+    """
+    candidates = [path for path in snapshot.files if matches(path)]
+    lines_by_path = {content.path: content.lines for content in snapshot.contents}
+    if candidates and all(
+        path in lines_by_path and not any(line.strip() for line in lines_by_path[path])
+        for path in candidates
+    ):
+        return tuple(candidates)
+    return ()
+
+
 def _structural_results(snapshot: RepositorySnapshot) -> tuple[CheckResult, ...]:
     results = []
     for identifier, label, predicate in STRUCTURAL_CHECKS:
         is_present = predicate(snapshot)
+        blank = (
+            _blank_documents(snapshot, _DOCUMENT_CHECKS[identifier])
+            if is_present and identifier in _DOCUMENT_CHECKS
+            else ()
+        )
+        if blank:
+            results.append(
+                CheckResult(
+                    id=identifier,
+                    status=CheckStatus.FAIL,
+                    summary=f"{label[0].upper()}{label[1:]} is empty.",
+                    paths=blank,
+                )
+            )
+            continue
         results.append(
             CheckResult(
                 id=identifier,

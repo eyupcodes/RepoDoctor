@@ -710,3 +710,38 @@ def test_tests_check_ignores_lookalike_file_names(tmp_path, file_name):
     path.write_text("x\n", encoding="utf-8")
 
     assert _tests_status(tmp_path) is CheckStatus.FAIL
+
+
+def _documents(root):
+    return {c.id: c for c in evaluate_repository(scan_repository(root))}
+
+
+@pytest.mark.parametrize("text", ["", " \n\t\r\n\n"])
+def test_empty_readme_and_license_fail(tmp_path, text):
+    make_healthy_repository(tmp_path)
+    (tmp_path / "README.md").write_text(text, encoding="utf-8")
+    (tmp_path / "LICENSE").write_text(text, encoding="utf-8")
+
+    checks = _documents(tmp_path)
+
+    assert checks["readme"].status is CheckStatus.FAIL
+    assert checks["readme"].summary == "README file is empty."
+    assert checks["readme"].paths == ("README.md",)
+    assert checks["license"].status is CheckStatus.FAIL
+    assert checks["license"].summary == "License file is empty."
+    assert checks["license"].paths == ("LICENSE",)
+
+
+def test_one_non_empty_candidate_is_enough(tmp_path):
+    make_healthy_repository(tmp_path)
+    (tmp_path / "README.md").write_text("", encoding="utf-8")
+    (tmp_path / "README.rst").write_text("Project", encoding="utf-8")
+
+    assert _documents(tmp_path)["readme"].status is CheckStatus.PASS
+
+
+def test_unreadable_readme_still_counts_as_present(tmp_path):
+    make_healthy_repository(tmp_path)
+    (tmp_path / "README.md").write_bytes(b"\xff\xfe\x00")
+
+    assert _documents(tmp_path)["readme"].status is CheckStatus.PASS
