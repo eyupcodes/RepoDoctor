@@ -745,3 +745,36 @@ def test_unreadable_readme_still_counts_as_present(tmp_path):
     (tmp_path / "README.md").write_bytes(b"\xff\xfe\x00")
 
     assert _documents(tmp_path)["readme"].status is CheckStatus.PASS
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '"characters_per_token": 4.937561365867849,',
+        "tokens_per_token = 3",
+        'tokenizer = Tokenizer(models.WordLevel({"[UNK]": 0}, unk_token="[UNK]"))',
+        'pad_token = "<pad>"',
+        'eos_token: "</s>"',
+        'database_url: str = "sqlite+aiosqlite:///./data/app.db"',
+        "DATABASE_URL=sqlite:///app.db",
+        "DATABASE_URL=postgres://localhost:5432/app",
+        'settings = dict(database_url="sqlite:///./app.db")',
+    ],
+)
+def test_non_secret_token_and_url_names_are_not_risks(tmp_path, line):
+    assert _secret_paths(tmp_path, "settings.py", line) == ()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "DATABASE_URL=postgres://app:hunter22@db.internal/app",
+        'database_url = "postgres://app:hunter22@db.internal/app"',
+        "DATABASE_URL=hunter22hunter22",
+        "API_TOKEN=abc123xyz789",
+        'access_token = "abcd1234efgh"',
+        'per_token_secret_token = "abcd1234efgh"',
+    ],
+)
+def test_real_credentials_near_non_secret_names_are_still_risks(tmp_path, line):
+    assert _secret_paths(tmp_path, "settings.py", line) != ()
