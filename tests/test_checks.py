@@ -778,3 +778,39 @@ def test_non_secret_token_and_url_names_are_not_risks(tmp_path, line):
 )
 def test_real_credentials_near_non_secret_names_are_still_risks(tmp_path, line):
     assert _secret_paths(tmp_path, "settings.py", line) != ()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        'export OPENAI_API_KEY="sk-..."',
+        'export MISTRAL_API_KEY="..."',
+        "API_KEY=sk-...",
+        'connect(password="…")',
+        "openai_api_key: SecretStr | None = Field(default=None)",
+        "token: str | bytes | None = None",
+        "api_key: Optional[SecretStr] = Field(default=None)",
+        "      apiKey: options.apiKey,",
+        "    'x-api-key': apiKey,",
+        "client = Client(api_key=api_key)",
+        "        api_key=api_key,",
+        "    apiKey: req.apiKey,  // from the request",
+    ],
+)
+def test_ellipsis_union_and_passed_references_are_not_risks(tmp_path, line):
+    assert _secret_paths(tmp_path, "client.txt", line) == ()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "API_KEY=abc123xyz789",
+        "password: hunter2",
+        'token = "abcd1234efgh"',
+        "API_KEY=abc,def123",
+        'api_key = "sk-abcdefgh...tail"',
+        "password: options.password",
+    ],
+)
+def test_literals_near_placeholders_and_references_are_still_risks(tmp_path, line):
+    assert _secret_paths(tmp_path, "client.txt", line) != ()

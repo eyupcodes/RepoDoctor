@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `secret-risk` no longer reports placeholders that end in an ellipsis (`"sk-..."`, `"..."`), union-typed declarations (`api_key: SecretStr | None = Field(...)`) or identifiers and attribute chains passed as arguments or object properties (`apiKey: options.apiKey,`); literal values are still reported (#80).
 - `secret-risk` no longer reports token-count and tokenizer special-token names (`characters_per_token`, `unk_token`, `pad_token`, ...) or `DATABASE_URL` values without an embedded password (`sqlite:///app.db`); real tokens and `DATABASE_URL=postgres://user:pw@host/db` are still reported (#78).
 - The `readme` and `license` checks fail (and name the file) when the file is empty or only whitespace, instead of passing on the file name alone; unreadable files and a single non-empty candidate still count as present (#76).
 - `secret-risk` no longer reports attribute references after `=` (`self.token`, `args.password`), format-string templates (`f"{pw}"`, `"%s"`) or masked values (`"******"`, `"xxx"`) as credential assignments; literal values and YAML `key: a.b.c` are still reported (#53).
