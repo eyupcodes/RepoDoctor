@@ -112,7 +112,8 @@ STRUCTURAL_CHECKS = (
 CREDENTIAL_PATTERN = re.compile(
     r"^\s*(?:-\s+)?(?:\{\s*|(?:(?:export|const|let|var|val|final|static|private|public|protected|readonly|ENV|ARG)\s+)*(?:(?:String|string|str)\s+)?)"
     r"\$?[\"']?[A-Z0-9_.-]*?(?:API[_-]?KEY|SECRET[_-]?KEY(?:_BASE)?|SECRET|TOKEN|PASSWORD|PASSWD|ACCESS[_-]?KEY|PRIVATE[_-]?KEY|DATABASE_URL)\b[\"']?"
-    r"(?:\s*:\s*[A-Za-z_][\w.]*(?:\[[\w., ]*\])?(?=\s*=))?"
+    r"(?:\s*:\s*[A-Za-z_][\w.]*(?:\[[\w., ]*\])?"
+    r"(?:\s*\|\s*[A-Za-z_][\w.]*(?:\[[\w., ]*\])?)*(?=\s*=))?"
     r"\s*[:=]\s*(?:[fFrRbBuU]{0,2}[\"'])?([^\"'\s#;]+)",
     re.IGNORECASE,
 )
@@ -179,7 +180,7 @@ IGNORE_MARKER = "repodoctor: ignore"
 PLACEHOLDERS = re.compile(
     r"^(?:example|changeme|placeholder|your[_-].*|<.*>|\$\{?\w+\}?"
     r"|\$?\{\{.*|\$\(.*|`.*"
-    r"|\{\w*\}|%s|%\(\w+\)s|\*{3,}|x{3,})$",
+    r"|\{\w*\}|%s|%\(\w+\)s|\*{3,}|x{3,}|[\w-]*(?:\.{3}|…))$",
     re.IGNORECASE,
 )
 
@@ -219,6 +220,9 @@ def _is_non_secret(line: str, match: re.Match[str]) -> bool:
 
 
 ATTRIBUTE_CHAIN = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+(?![\w.])")
+# An identifier or attribute chain that ends an argument or object property
+# (``apiKey: options.apiKey,``, ``api_key=api_key)``) is code, not a literal.
+PASSED_REFERENCE = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?=[,)]+\s*(?:$|#|//))")
 
 
 def _is_reference(line: str, credential: re.Match[str]) -> bool:
@@ -227,6 +231,8 @@ def _is_reference(line: str, credential: re.Match[str]) -> bool:
     if start > 0 and line[start - 1] in "\"'":
         return False
     if REFERENCE_VALUE.match(line, start) is not None:
+        return True
+    if PASSED_REFERENCE.match(line, start) is not None:
         return True
     return "=" in line[:start] and ATTRIBUTE_CHAIN.match(line, start) is not None
 
