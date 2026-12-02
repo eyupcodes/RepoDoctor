@@ -197,6 +197,27 @@ REFERENCE_VALUE = re.compile(
 )
 
 
+# Keys that end in ``token`` but hold no secret: token counts (``characters_per_token``)
+# and tokenizer special tokens (``unk_token``, ``pad_token``...).
+NON_SECRET_KEY = re.compile(
+    r"(?:per|unk|pad|eos|bos|sep|cls|mask)[_-]token[\"']?\s*[:=]\s*$", re.IGNORECASE
+)
+# A URL without ``user:password@`` carries no credential (``sqlite:///app.db``).
+CREDENTIAL_FREE_URL = re.compile(r"^[a-z][a-z0-9+.-]*://[^@]*$", re.IGNORECASE)
+
+
+def _is_non_secret(line: str, match: re.Match[str]) -> bool:
+    """True for secret-looking keys that cannot hold a secret (see above)."""
+    start = match.start(1)
+    prefix = line[match.start() : start].rstrip("\"'fFrRbBuU")
+    if NON_SECRET_KEY.search(prefix):
+        return True
+    return (
+        "database_url" in prefix.lower()
+        and CREDENTIAL_FREE_URL.match(match.group(1)) is not None
+    )
+
+
 ATTRIBUTE_CHAIN = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+(?![\w.])")
 
 
@@ -352,6 +373,7 @@ def _secret_result(snapshot: RepositorySnapshot) -> CheckResult:
                     m
                     for m in INLINE_CREDENTIAL_PATTERN.finditer(line)
                     if not PLACEHOLDERS.match(m.group(1))
+                    and not _is_non_secret(line, m)
                 ),
                 None,
             )
@@ -373,6 +395,7 @@ def _secret_result(snapshot: RepositorySnapshot) -> CheckResult:
                 credential
                 and not PLACEHOLDERS.match(credential.group(1))
                 and not _is_reference(line, credential)
+                and not _is_non_secret(line, credential)
             ):
                 findings.add((content.path, line_number, "credential assignment"))
             elif inline_credential:
