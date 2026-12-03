@@ -26,6 +26,9 @@ dev = [
 [project.scripts]
 repodoctor = "repodoctor.cli:app"
 
+[tool.setuptools.package-data]
+repodoctor = ["py.typed"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
