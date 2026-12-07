@@ -269,3 +269,22 @@ def test_scanner_drops_utf8_bom_from_first_line(tmp_path):
     snapshot = scan_repository(tmp_path)
 
     assert snapshot.contents[0].lines == ("API_KEY=abcd1234realvalue",)
+
+
+def test_scanner_still_walks_directory_whose_symlink_probe_fails(monkeypatch, tmp_path):
+    inner = tmp_path / "pkg"
+    inner.mkdir()
+    (inner / "a.txt").write_text("data", encoding="utf-8")
+    real_is_symlink = Path.is_symlink
+
+    def is_symlink(self):
+        if self.name == "pkg":
+            raise OSError("probe failed")
+        return real_is_symlink(self)
+
+    monkeypatch.setattr("pathlib.Path.is_symlink", is_symlink)
+
+    snapshot = scan_repository(tmp_path)
+
+    assert "pkg" in snapshot.directories
+    assert "pkg/a.txt" in snapshot.files

@@ -49,3 +49,9 @@ def test_config_is_immutable(tmp_path):
 
     with pytest.raises(FrozenInstanceError):
         config.target = Path.cwd()  # type: ignore[misc]
+
+
+@pytest.mark.parametrize("target", [42, b"repo", ["repo"]])
+def test_rejects_target_that_is_not_path_like(target):
+    with pytest.raises(ConfigError, match="path-like"):
+        RepoDoctorConfig.from_target(target)  # type: ignore[arg-type]
