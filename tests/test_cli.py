@@ -208,3 +208,40 @@ def test_min_score_rejects_out_of_range_values(tmp_path):
     for value in ("-1", "101"):
         result = runner.invoke(app, ["check", str(tmp_path), "--min-score", value])
         assert result.exit_code == 2, value
+
+
+def test_skip_omits_checks_from_report_and_score(tmp_path):
+    result = runner.invoke(
+        app, ["check", str(tmp_path), "--skip", "tests", "--skip", "ci", "--json"]
+    )
+
+    payload = json.loads(result.stdout)
+    assert [check["id"] for check in payload["checks"]] == [
+        "readme",
+        "license",
+        "gitignore",
+        "secret-risk",
+    ]
+    assert payload["score"] == 55
+    assert result.exit_code == 1
+
+
+def test_skip_can_make_a_repository_pass(tmp_path):
+    make_healthy_repository(tmp_path)
+    (tmp_path / ".github" / "workflows" / "ci.yml").unlink()
+    (tmp_path / ".github" / "workflows").rmdir()
+
+    failing = runner.invoke(app, ["check", str(tmp_path)])
+    skipping = runner.invoke(app, ["check", str(tmp_path), "--skip", "ci"])
+
+    assert failing.exit_code == 1
+    assert skipping.exit_code == 0
+    assert "Score: 100/100" in skipping.stdout
+
+
+def test_skip_rejects_an_unknown_check_id(tmp_path):
+    result = runner.invoke(app, ["check", str(tmp_path), "--skip", "nope"])
+
+    assert result.exit_code == 2
+    assert "nope" in result.output
+    assert "readme" in result.output

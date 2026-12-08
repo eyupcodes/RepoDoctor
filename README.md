@@ -120,9 +120,11 @@ To suppress a reviewed `secret-risk` finding (for example a fake credential in a
 |-----------|---------|
 | `0` | All checks passed (healthy repository, score: 100) |
 | `1` | One or more warnings or check failures detected |
-| `2` | Configuration error, missing target, or target is not a directory |
+| `2` | Configuration error, missing target, target is not a directory, or unknown `--skip` id |
 
 With `--min-score N` (0-100) warnings alone no longer fail the run: the exit code is `1` only if the score is below `N` or a check failed. A failed check, including `secret-risk`, always exits `1`. Example: `repodoctor check --min-score 90`.
+
+With `--skip CHECK_ID` (repeatable) a check is not run, scored or reported, for example `repodoctor check --skip tests --skip ci` for a docs-only repository or one that uses an external CI service. Valid ids are `readme`, `license`, `gitignore`, `tests`, `ci` and `secret-risk`; an unknown id exits `2`.
 
 ---
 

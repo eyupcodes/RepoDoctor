@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `repodoctor check --skip CHECK_ID` (repeatable) leaves a check out of the run, the score and the text, JSON and SARIF output; an unknown id exits 2 and lists the valid ones (#88).
 - The package ships a PEP 561 `py.typed` marker (included in the wheel), so type checkers use its annotations in downstream projects (#82).
 - The `tests` check also passes when the repository has a conventionally named test file (`test_*.py`, `*_test.py`, `*_test.go`, `*.test.*` / `*.spec.*` for JS/TS, `*_spec.rb`, `*Test.java` / `*Test.kt`), so Go, co-located JS/TS and flat Python projects are no longer reported as having no tests (#71).
 - `secret-risk` warns (-5) about environment files (`.env`, `.env.<name>`, `<name>.env`) that no applicable `.gitignore` excludes, naming the path only; templates such as `.env.example` stay clean and real credential findings still fail (#69).
