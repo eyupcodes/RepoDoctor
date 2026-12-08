@@ -439,5 +439,16 @@ def _secret_result(snapshot: RepositorySnapshot) -> CheckResult:
     )
 
 
-def evaluate_repository(snapshot: RepositorySnapshot) -> tuple[CheckResult, ...]:
-    return (*_structural_results(snapshot), _secret_result(snapshot))
+SECRET_CHECK_ID = "secret-risk"
+CHECK_IDS = (*(identifier for identifier, _, _ in STRUCTURAL_CHECKS), SECRET_CHECK_ID)
+
+
+def evaluate_repository(
+    snapshot: RepositorySnapshot, skip: frozenset[str] = frozenset()
+) -> tuple[CheckResult, ...]:
+    """Run every check except the ids in ``skip``."""
+    unknown = skip.difference(CHECK_IDS)
+    if unknown:
+        raise ValueError(f"Unknown check id(s): {', '.join(sorted(unknown))}")
+    results = (*_structural_results(snapshot), _secret_result(snapshot))
+    return tuple(result for result in results if result.id not in skip)

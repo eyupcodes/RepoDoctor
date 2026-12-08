@@ -814,3 +814,18 @@ def test_ellipsis_union_and_passed_references_are_not_risks(tmp_path, line):
 )
 def test_literals_near_placeholders_and_references_are_still_risks(tmp_path, line):
     assert _secret_paths(tmp_path, "client.txt", line) != ()
+
+
+def test_skipped_checks_are_not_evaluated(tmp_path):
+    snapshot = scan_repository(tmp_path)
+
+    results = evaluate_repository(snapshot, frozenset({"tests", "ci", "secret-risk"}))
+
+    assert [result.id for result in results] == ["readme", "license", "gitignore"]
+
+
+def test_unknown_skipped_check_is_rejected(tmp_path):
+    snapshot = scan_repository(tmp_path)
+
+    with pytest.raises(ValueError, match="nope"):
+        evaluate_repository(snapshot, frozenset({"nope"}))
