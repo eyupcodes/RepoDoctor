@@ -1,3 +1,4 @@
+import contextlib
 from pathlib import Path
 
 import pytest
@@ -12,10 +13,8 @@ def test_scanner_skips_ignored_directories_and_symlinks(tmp_path):
     target = tmp_path / "target.txt"
     target.write_text("PASSWORD=synthetic-value", encoding="utf-8")
     link = tmp_path / "linked.txt"
-    try:
+    with contextlib.suppress(OSError):
         link.symlink_to(target)
-    except OSError:
-        pass
 
     snapshot = scan_repository(tmp_path)
 

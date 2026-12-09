@@ -417,14 +417,12 @@ def _secret_result(snapshot: RepositorySnapshot) -> CheckResult:
                 findings.add((content.path, line_number, "known token format"))
             elif bearer:
                 findings.add((content.path, line_number, "bearer token"))
-            elif (
+            elif inline_credential or (
                 credential
                 and not PLACEHOLDERS.match(credential.group(1))
                 and not _is_reference(line, credential)
                 and not _is_non_secret(line, credential)
             ):
-                findings.add((content.path, line_number, "credential assignment"))
-            elif inline_credential:
                 findings.add((content.path, line_number, "credential assignment"))
             elif url_password:
                 findings.add((content.path, line_number, "url credential"))
