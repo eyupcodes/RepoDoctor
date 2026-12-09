@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- CI fails when branch coverage drops below 95% (the gate was 80%; the suite is at about 98%), and ruff also runs the bugbear (`B`) and simplify (`SIM`) rules (#92).
 - CI runs lint, type checks and tests on Python 3.12 and 3.13 (#84).
 
 ### Added
