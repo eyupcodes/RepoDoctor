@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `secret-risk` no longer warns about environment files inside a directory that `.gitignore` excludes (`secrets/`, `/deploy/`, `**/config/`); a leading slash now anchors a rule to its `.gitignore`'s directory, and a trailing-slash rule only matches directories (#90).
+
 ### Changed
 
 - CI runs lint, type checks and tests on Python 3.12 and 3.13 (#84).
