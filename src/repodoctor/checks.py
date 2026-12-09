@@ -259,23 +259,29 @@ def _is_env_file(name: str) -> bool:
     )
 
 
-def _gitignore_matches(pattern: str, relative: str) -> bool:
-    """Whether one ``.gitignore`` pattern matches ``relative`` (a posix path)."""
+def _gitignore_matches(pattern: str, relative: str, is_dir: bool = False) -> bool:
+    """Whether one ``.gitignore`` pattern matches ``relative`` (a posix path).
+
+    ``is_dir`` says ``relative`` names a directory; a pattern with a trailing
+    slash only ever matches directories.
+    """
     pattern = pattern.rstrip()
     if pattern.endswith("/"):
-        return False  # directory rules never name a file here
-    anchored = "/" in pattern.lstrip("/")
+        if not is_dir:
+            return False
+        pattern = pattern.rstrip("/")
+    anchored = "/" in pattern  # a leading slash anchors the rule too
     pattern = pattern.lstrip("/")
     if pattern.startswith("**/"):
         pattern, anchored = pattern[3:], False
     target = relative if anchored else PurePosixPath(relative).name
-    return fnmatchcase(target, pattern)
+    return bool(pattern) and fnmatchcase(target, pattern)
 
 
-def _is_gitignored(snapshot: RepositorySnapshot, path: str) -> bool:
-    """Approximate git: each ``.gitignore`` on the way down, last matching rule wins."""
-    rules = {content.path: content.lines for content in snapshot.contents}
-    parts = PurePosixPath(path).parts
+def _ignore_state(
+    rules: dict[str, tuple[str, ...]], parts: tuple[str, ...], is_dir: bool
+) -> bool:
+    """Apply each ``.gitignore`` on the way down to ``parts``; the last match wins."""
     ignored = False
     for depth in range(len(parts)):
         directory = "/".join(parts[:depth])
@@ -286,9 +292,23 @@ def _is_gitignored(snapshot: RepositorySnapshot, path: str) -> bool:
             if not rule or rule.startswith("#"):
                 continue
             negated = rule.startswith("!")
-            if _gitignore_matches(rule[1:] if negated else rule, relative):
+            if _gitignore_matches(rule[1:] if negated else rule, relative, is_dir):
                 ignored = not negated
     return ignored
+
+
+def _is_gitignored(snapshot: RepositorySnapshot, path: str) -> bool:
+    """Approximate git: each ``.gitignore`` on the way down, last matching rule wins.
+
+    Like git, a file inside an ignored directory stays ignored even when a later
+    rule would re-include it.
+    """
+    rules = {content.path: content.lines for content in snapshot.contents}
+    parts = PurePosixPath(path).parts
+    return any(
+        _ignore_state(rules, parts[:depth], is_dir=True)
+        for depth in range(1, len(parts))
+    ) or _ignore_state(rules, parts, is_dir=False)
 
 
 def _unignored_env_files(snapshot: RepositorySnapshot) -> tuple[str, ...]:
