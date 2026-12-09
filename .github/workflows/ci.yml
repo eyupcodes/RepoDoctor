@@ -29,7 +29,7 @@ jobs:
       - name: Type check
         run: mypy
       - name: Test
-        run: pytest --cov=repodoctor --cov-branch --cov-fail-under=80
+        run: pytest --cov=repodoctor --cov-branch --cov-fail-under=95
       - name: Smoke test module entrypoint
         run: python -m repodoctor --help
 

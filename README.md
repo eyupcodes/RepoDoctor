@@ -192,8 +192,8 @@ pip install -e ".[dev]"
 ruff check .
 ruff format --check .
 
-# Run test suite with branch coverage enforcement (>= 80%)
-pytest --cov=repodoctor --cov-branch --cov-fail-under=80
+# Run test suite with branch coverage enforcement (>= 95%)
+pytest --cov=repodoctor --cov-branch --cov-fail-under=95
 ```
 
 ---
