@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `secret-risk` reads `.gitignore` globs the way git does: `*` and `?` no longer cross directory separators (so `config/*.env` does not hide `config/sub/prod.env`), `**/` matches zero or more directories, a trailing `/**` matches everything inside, and `[...]` classes and `\#` escapes work (#94).
 - `secret-risk` no longer warns about environment files inside a directory that `.gitignore` excludes (`secrets/`, `/deploy/`, `**/config/`); a leading slash now anchors a rule to its `.gitignore`'s directory, and a trailing-slash rule only matches directories (#90).
 
 ### Changed
