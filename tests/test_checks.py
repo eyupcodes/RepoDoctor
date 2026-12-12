@@ -676,6 +676,33 @@ def test_ignored_parent_directory_excludes_env_file(
     assert (status is CheckStatus.WARNING) is reported
 
 
+@pytest.mark.parametrize(
+    ("rules", "env_path", "reported"),
+    [
+        ("config/*.env\n", "config/prod.env", False),
+        ("config/*.env\n", "config/sub/prod.env", True),
+        ("a/**/b.env\n", "a/b.env", False),
+        ("a/**/b.env\n", "a/x/y/b.env", False),
+        ("a/**/b.env\n", "other/b.env", True),
+        ("**/config/prod.env\n", "x/config/prod.env", False),
+        ("secrets/**\n", "secrets/a/.env", False),
+        ("\\#x.env\n", "#x.env", False),
+        (".env.[pl]*\n", ".env.prod", False),
+        (".env.[!p]*\n", ".env.prod", True),
+    ],
+)
+def test_gitignore_globs_follow_git_semantics(tmp_path, rules, env_path, reported):
+    make_healthy_repository(tmp_path)
+    (tmp_path / ".gitignore").write_text(rules, encoding="utf-8")
+    target = tmp_path / env_path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("A=1\n", encoding="utf-8")
+
+    status = _secret_check(tmp_path).status
+
+    assert (status is CheckStatus.WARNING) is reported
+
+
 def test_env_variants_in_subdirectories_follow_their_own_gitignore(tmp_path):
     make_healthy_repository(tmp_path)
     (tmp_path / ".gitignore").write_text("*.pyc\n", encoding="utf-8")

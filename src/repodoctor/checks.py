@@ -1,6 +1,6 @@
 import re
 from collections.abc import Callable
-from fnmatch import fnmatchcase
+from functools import lru_cache
 from pathlib import PurePosixPath
 
 from repodoctor.models import CheckResult, CheckStatus, RepositorySnapshot
@@ -259,6 +259,46 @@ def _is_env_file(name: str) -> bool:
     )
 
 
+@lru_cache(maxsize=256)
+def _glob_regex(pattern: str) -> re.Pattern[str]:
+    """Compile one ``.gitignore`` glob with git's rules.
+
+    ``*`` and ``?`` stay inside one path segment, ``**/`` matches zero or more
+    directories, a trailing ``/**`` matches everything inside, ``[...]`` is a
+    character class and a backslash escapes the next character.
+    """
+    out: list[str] = []
+    i = 0
+    while i < len(pattern):
+        char = pattern[i]
+        if pattern.startswith("**/", i) and (i == 0 or pattern[i - 1] == "/"):
+            out.append("(?:.*/)?")
+            i += 3
+        elif pattern.startswith("/**", i) and i + 3 == len(pattern):
+            out.append("/.+")
+            i += 3
+        elif char == "*":
+            while i < len(pattern) and pattern[i] == "*":
+                i += 1
+            out.append("[^/]*")
+        elif char == "?":
+            out.append("[^/]")
+            i += 1
+        elif char == "\\" and i + 1 < len(pattern):
+            out.append(re.escape(pattern[i + 1]))
+            i += 2
+        elif char == "[" and (end := pattern.find("]", i + 2)) != -1:
+            body = pattern[i + 1 : end].replace("\\", "\\\\")
+            if body[0] in "!^":
+                body = "^" + body[1:]
+            out.append(f"[{body}]")
+            i = end + 1
+        else:
+            out.append(re.escape(char))
+            i += 1
+    return re.compile("".join(out))
+
+
 def _gitignore_matches(pattern: str, relative: str, is_dir: bool = False) -> bool:
     """Whether one ``.gitignore`` pattern matches ``relative`` (a posix path).
 
@@ -272,10 +312,8 @@ def _gitignore_matches(pattern: str, relative: str, is_dir: bool = False) -> boo
         pattern = pattern.rstrip("/")
     anchored = "/" in pattern  # a leading slash anchors the rule too
     pattern = pattern.lstrip("/")
-    if pattern.startswith("**/"):
-        pattern, anchored = pattern[3:], False
     target = relative if anchored else PurePosixPath(relative).name
-    return bool(pattern) and fnmatchcase(target, pattern)
+    return bool(pattern) and _glob_regex(pattern).fullmatch(target) is not None
 
 
 def _ignore_state(
