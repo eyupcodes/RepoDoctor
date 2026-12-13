@@ -199,9 +199,12 @@ REFERENCE_VALUE = re.compile(
 
 
 # Keys that end in ``token`` but hold no secret: token counts (``characters_per_token``)
-# and tokenizer special tokens (``unk_token``, ``pad_token``...).
+# and tokenizer special tokens (``unk_token``, ``pad_token``...), plus the
+# ``tiktoken`` package name (``tiktoken==0.14.0``).
 NON_SECRET_KEY = re.compile(
-    r"(?:per|unk|pad|eos|bos|sep|cls|mask)[_-]token[\"']?\s*[:=]\s*$", re.IGNORECASE
+    r"(?:(?:per|unk|pad|eos|bos|sep|cls|mask)[_-]|(?<![A-Za-z0-9])tik)token"
+    r"[\"']?\s*[:=]\s*$",
+    re.IGNORECASE,
 )
 # A URL without ``user:password@`` carries no credential (``sqlite:///app.db``).
 CREDENTIAL_FREE_URL = re.compile(r"^[a-z][a-z0-9+.-]*://[^@]*$", re.IGNORECASE)
@@ -221,8 +224,13 @@ def _is_non_secret(line: str, match: re.Match[str]) -> bool:
 
 ATTRIBUTE_CHAIN = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+(?![\w.])")
 # An identifier or attribute chain that ends an argument or object property
-# (``apiKey: options.apiKey,``, ``api_key=api_key)``) is code, not a literal.
-PASSED_REFERENCE = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?=[,)]+\s*(?:$|#|//))")
+# (``apiKey: options.apiKey,``, ``api_key=api_key)``) is code, not a literal. So is
+# a fallback chain (``api_key or os.getenv(...)``) unless it ends in a quoted,
+# non-empty literal (``password or "hunter22"``).
+PASSED_REFERENCE = re.compile(
+    r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*"
+    r"(?=[,)]+\s*(?:$|#|//)|\s+or\s+(?:[\"']{2}|(?![\"'])))"
+)
 
 
 def _is_reference(line: str, credential: re.Match[str]) -> bool:
