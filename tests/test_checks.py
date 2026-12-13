@@ -811,6 +811,8 @@ def test_unreadable_readme_still_counts_as_present(tmp_path):
         'tokenizer = Tokenizer(models.WordLevel({"[UNK]": 0}, unk_token="[UNK]"))',
         'pad_token = "<pad>"',
         'eos_token: "</s>"',
+        '"tiktoken": "0.14.0",',
+        "tiktoken==0.14.0",
         'database_url: str = "sqlite+aiosqlite:///./data/app.db"',
         "DATABASE_URL=sqlite:///app.db",
         "DATABASE_URL=postgres://localhost:5432/app",
@@ -830,6 +832,7 @@ def test_non_secret_token_and_url_names_are_not_risks(tmp_path, line):
         "API_TOKEN=abc123xyz789",
         'access_token = "abcd1234efgh"',
         'per_token_secret_token = "abcd1234efgh"',
+        "mytiktoken = abcd1234efgh",
     ],
 )
 def test_real_credentials_near_non_secret_names_are_still_risks(tmp_path, line):
@@ -851,6 +854,9 @@ def test_real_credentials_near_non_secret_names_are_still_risks(tmp_path, line):
         "client = Client(api_key=api_key)",
         "        api_key=api_key,",
         "    apiKey: req.apiKey,  // from the request",
+        'self.api_key = api_key or os.getenv("OPENAI_API_KEY", "")',
+        "api_key = api_key or default_key",
+        'self.password = password or ""',
     ],
 )
 def test_ellipsis_union_and_passed_references_are_not_risks(tmp_path, line):
@@ -866,6 +872,7 @@ def test_ellipsis_union_and_passed_references_are_not_risks(tmp_path, line):
         "API_KEY=abc,def123",
         'api_key = "sk-abcdefgh...tail"',
         "password: options.password",
+        'password = password or "hunter22"',
     ],
 )
 def test_literals_near_placeholders_and_references_are_still_risks(tmp_path, line):
