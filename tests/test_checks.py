@@ -892,3 +892,38 @@ def test_unknown_skipped_check_is_rejected(tmp_path):
 
     with pytest.raises(ValueError, match="nope"):
         evaluate_repository(snapshot, frozenset({"nope"}))
+
+
+def test_pgp_private_key_block_is_a_risk(tmp_path):
+    content = (
+        "-----BEGIN PGP PRIVATE KEY BLOCK-----\nfake\n"
+        "-----END PGP PRIVATE KEY BLOCK-----\n"
+    )
+
+    assert _secret_paths(tmp_path, "pgp.asc", content) == ("pgp.asc:1 (private key)",)
+
+
+def test_pgp_public_key_block_is_not_a_risk(tmp_path):
+    content = (
+        "-----BEGIN PGP PUBLIC KEY BLOCK-----\nfake\n"
+        "-----END PGP PUBLIC KEY BLOCK-----\n"
+    )
+
+    assert _secret_paths(tmp_path, "pgp.asc", content) == ()
+
+
+def test_ansible_vault_encrypted_value_is_not_a_risk(tmp_path):
+    content = "db_password: !vault |\n  $ANSIBLE_VAULT;1.1;AES256\n  3633\n"
+
+    assert _secret_paths(tmp_path, "vars.yml", content) == ()
+
+
+def test_literal_password_next_to_a_vault_value_is_still_a_risk(tmp_path):
+    content = (
+        "db_password: !vault |\n  $ANSIBLE_VAULT;1.1;AES256\n"
+        "api_password: hunter22xyz\n"
+    )
+
+    assert _secret_paths(tmp_path, "vars.yml", content) == (
+        "vars.yml:3 (credential assignment)",
+    )
