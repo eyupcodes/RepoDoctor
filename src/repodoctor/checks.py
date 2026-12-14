@@ -126,7 +126,9 @@ INLINE_CREDENTIAL_PATTERN = re.compile(
     r"\s*[:=]\s*[fFrRbBuU]{0,2}[\"']([^\"'\s#;]{4,})",
     re.IGNORECASE,
 )
-PRIVATE_KEY_PATTERN = re.compile(r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----")
+PRIVATE_KEY_PATTERN = re.compile(
+    r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY(?: BLOCK)?-----"
+)
 # Provider token formats distinctive enough to flag wherever they appear on a line.
 KNOWN_TOKEN_PATTERN = re.compile(
     r"\bgh[pousr]_[A-Za-z0-9]{36,}\b"
@@ -193,7 +195,7 @@ PLACEHOLDERS = re.compile(
 # ``args.password`` count as references after ``=`` only (see ``_is_reference``);
 # in YAML ``key: a.b.c`` can be a real value.
 REFERENCE_VALUE = re.compile(
-    r"\$\{\{|(?:process|import\.meta)\.env\.|(?:await|new|function|lambda)\b|\$[A-Za-z_]|[A-Za-z_][\w.]*\s*[(\[]|(?:none|null|nil|true|false|str|int|bool|bytes)\b",
+    r"!vault\b|\$\{\{|(?:process|import\.meta)\.env\.|(?:await|new|function|lambda)\b|\$[A-Za-z_]|[A-Za-z_][\w.]*\s*[(\[]|(?:none|null|nil|true|false|str|int|bool|bytes)\b",
     re.IGNORECASE,
 )
 
