@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A `.gitignore` rule with a reversed character range (`[z-a]*`) or a literal `]` first in a class (`[!]a]x`) no longer crashes `repodoctor check` with a traceback; the class is read the way git reads it, and an unusable one matches nothing (#100).
 - `secret-risk` detects `-----BEGIN PGP PRIVATE KEY BLOCK-----` as a private key and no longer reports an Ansible `!vault` encrypted value as a credential assignment (#98).
 - `secret-risk` no longer reports the `tiktoken` package name (`tiktoken==0.14.0`, `"tiktoken": "0.14.0"`) or a parameter that falls back to code (`api_key = api_key or os.getenv(...)`); a quoted non-empty fallback such as `password or "hunter22"` is still reported (#96).
 - `secret-risk` reads `.gitignore` globs the way git does: `*` and `?` no longer cross directory separators (so `config/*.env` does not hide `config/sub/prod.env`), `**/` matches zero or more directories, a trailing `/**` matches everything inside, and `[...]` classes and `\#` escapes work (#94).
