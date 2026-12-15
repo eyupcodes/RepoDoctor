@@ -269,6 +269,18 @@ def _is_env_file(name: str) -> bool:
     )
 
 
+def _class_end(pattern: str, start: int) -> int:
+    """Index of the ``]`` closing the ``[`` at ``start``, or -1 if it never closes.
+
+    As in git, a ``!``/``^`` right after ``[`` negates the class and a ``]`` that
+    comes first in the class is a literal member.
+    """
+    i = start + 1
+    if i < len(pattern) and pattern[i] in "!^":
+        i += 1
+    return pattern.find("]", i + 1)
+
+
 @lru_cache(maxsize=256)
 def _glob_regex(pattern: str) -> re.Pattern[str]:
     """Compile one ``.gitignore`` glob with git's rules.
@@ -297,8 +309,8 @@ def _glob_regex(pattern: str) -> re.Pattern[str]:
         elif char == "\\" and i + 1 < len(pattern):
             out.append(re.escape(pattern[i + 1]))
             i += 2
-        elif char == "[" and (end := pattern.find("]", i + 2)) != -1:
-            body = pattern[i + 1 : end].replace("\\", "\\\\")
+        elif char == "[" and (end := _class_end(pattern, i)) != -1:
+            body = pattern[i + 1 : end].replace("\\", "\\\\").replace("[", "\\[")
             if body[0] in "!^":
                 body = "^" + body[1:]
             out.append(f"[{body}]")
@@ -306,7 +318,11 @@ def _glob_regex(pattern: str) -> re.Pattern[str]:
         else:
             out.append(re.escape(char))
             i += 1
-    return re.compile("".join(out))
+    try:
+        return re.compile("".join(out))
+    except re.error:
+        # git treats a class it cannot make sense of (``[z-a]``) as matching nothing.
+        return re.compile(r"(?!)")
 
 
 def _gitignore_matches(pattern: str, relative: str, is_dir: bool = False) -> bool:

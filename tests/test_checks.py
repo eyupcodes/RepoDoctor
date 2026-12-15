@@ -689,6 +689,13 @@ def test_ignored_parent_directory_excludes_env_file(
         ("\\#x.env\n", "#x.env", False),
         (".env.[pl]*\n", ".env.prod", False),
         (".env.[!p]*\n", ".env.prod", True),
+        (".env.[]p]*\n", ".env.prod", False),
+        (".env.[]x]*\n", ".env.prod", True),
+        (".env.[!]x]*\n", ".env.prod", False),
+        (".env.[!]p]*\n", ".env.prod", True),
+        (".env[[]*\n", ".env", True),
+        ("[z-a]*\n", ".env", True),
+        ("[z-a]*\n.env\n", ".env", False),
     ],
 )
 def test_gitignore_globs_follow_git_semantics(tmp_path, rules, env_path, reported):
