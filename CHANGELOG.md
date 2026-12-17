@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `secret-risk` flags xAI (`xai-`), Grafana service-account (`glsa_`), Perplexity (`pplx-`), Google OAuth client secret (`GOCSPX-`) and age secret key (`AGE-SECRET-KEY-1`) tokens anywhere on a line, reported without the value (#102).
 - `repodoctor check --skip CHECK_ID` (repeatable) leaves a check out of the run, the score and the text, JSON and SARIF output; an unknown id exits 2 and lists the valid ones (#88).
 - The package ships a PEP 561 `py.typed` marker (included in the wheel), so type checkers use its annotations in downstream projects (#82).
 - The `tests` check also passes when the repository has a conventionally named test file (`test_*.py`, `*_test.py`, `*_test.go`, `*.test.*` / `*.spec.*` for JS/TS, `*_spec.rb`, `*Test.java` / `*Test.kt`), so Go, co-located JS/TS and flat Python projects are no longer reported as having no tests (#71).
