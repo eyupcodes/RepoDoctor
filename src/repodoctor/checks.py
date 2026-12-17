@@ -149,6 +149,11 @@ KNOWN_TOKEN_PATTERN = re.compile(
     r"|\bdckr_pat_[A-Za-z0-9_-]{20,}"
     r"|\bSK[0-9a-f]{32}\b"
     r"|\bkey-[0-9a-f]{32}\b"
+    r"|\bxai-[A-Za-z0-9]{80}\b"
+    r"|\bglsa_[A-Za-z0-9]{32}_[a-f0-9]{8}\b"
+    r"|\bpplx-[A-Za-z0-9]{48}\b"
+    r"|\bGOCSPX-[A-Za-z0-9_-]{28}(?![A-Za-z0-9_-])"
+    r"|\bAGE-SECRET-KEY-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}\b"
     r"|\b[0-9]{8,10}:AA[A-Za-z0-9_-]{33}\b"
     # Webhook URLs: only the secret part is matched, so the placeholder check sees
     # ``T00000000/B00000000/XXXX`` and not the host name.
