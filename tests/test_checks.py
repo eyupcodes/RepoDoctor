@@ -196,6 +196,14 @@ def _fake_tokens() -> dict[str, str]:
         "telegram": "123456789:" + "AA" + body[:33],
         "twilio": "S" + "K" + "0123456789abcdef" * 2,
         "mailgun": "ke" + "y-" + "0123456789abcdef" * 2,
+        "xai": "xa" + "i-" + (body * 3)[:80],
+        "grafana": "gl" + "sa_" + (body)[:32] + "_" + "0123abcd",
+        "perplexity": "pp" + "lx-" + (body * 2)[:48],
+        "google_oauth_secret": "GOC" + "SPX-" + body[:28],
+        "age": "AGE-SECRET-"
+        + "KEY-1"
+        + "QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L"
+        + "QPZRY9X8GF2TVDW0S3JN54KHCE",
     }
 
 
@@ -247,7 +255,9 @@ def test_words_starting_like_new_token_prefixes_are_not_tokens(tmp_path):
         "dckr_pat_ and SG.example are only prefixes.\n"
         "Create a hooks.slack.com/services/ URL in the Slack admin page.\n"
         "The discord.com/api/webhooks/ endpoint takes an id and a token.\n"
-        "key-value pairs and SKU0123 are not tokens; 12:30:45 is a time.\n",
+        "key-value pairs and SKU0123 are not tokens; 12:30:45 is a time.\n"
+        "xai-grok-client, glsa_ and pplx-api are only names; GOCSPX- is a prefix.\n"
+        "AGE-SECRET-KEY-1 is how age private keys start.\n",
         encoding="utf-8",
     )
 
