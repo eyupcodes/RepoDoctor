@@ -155,6 +155,13 @@ KNOWN_TOKEN_PATTERN = re.compile(
     r"|\bGOCSPX-[A-Za-z0-9_-]{28}(?![A-Za-z0-9_-])"
     r"|\bAGE-SECRET-KEY-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}\b"
     r"|\b[0-9]{8,10}:AA[A-Za-z0-9_-]{33}\b"
+    r"|\blin_api_[A-Za-z0-9]{40}\b"
+    r"|\br8_[A-Za-z0-9]{37}\b"
+    r"|\bdapi[0-9a-f]{32}\b"
+    r"|\bntn_[A-Za-z0-9]{40,}\b"
+    r"|\bPMAK-[0-9a-f]{24}-[0-9a-f]{34}\b"
+    r"|\bwhsec_[A-Za-z0-9]{32,}\b"
+    r"|\bfigd_[A-Za-z0-9_-]{40,}"
     # Webhook URLs: only the secret part is matched, so the placeholder check sees
     # ``T00000000/B00000000/XXXX`` and not the host name.
     r"|(?<=hooks\.slack\.com/services/)T[A-Z0-9]{8,}/B[A-Z0-9]{8,}/[A-Za-z0-9]{24}\b"
