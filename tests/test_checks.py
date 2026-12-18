@@ -200,6 +200,18 @@ def _fake_tokens() -> dict[str, str]:
         "grafana": "gl" + "sa_" + (body)[:32] + "_" + "0123abcd",
         "perplexity": "pp" + "lx-" + (body * 2)[:48],
         "google_oauth_secret": "GOC" + "SPX-" + body[:28],
+        "linear": "lin" + "_api_" + (body * 2)[:40],
+        "replicate": "r8" + "_" + (body * 2)[:37],
+        "databricks": "dap" + "i" + "0123456789abcdef" * 2,
+        "notion": "nt" + "n_" + (body * 2)[:43],
+        "postman": "PM"
+        + "AK-"
+        + "0123456789abcdef01234567"
+        + "-"
+        + "0123456789abcdef" * 2
+        + "01",
+        "stripe_webhook": "wh" + "sec_" + body[:32],
+        "figma": "fi" + "gd_" + (body * 2)[:40],
         "age": "AGE-SECRET-"
         + "KEY-1"
         + "QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L"
@@ -257,7 +269,9 @@ def test_words_starting_like_new_token_prefixes_are_not_tokens(tmp_path):
         "The discord.com/api/webhooks/ endpoint takes an id and a token.\n"
         "key-value pairs and SKU0123 are not tokens; 12:30:45 is a time.\n"
         "xai-grok-client, glsa_ and pplx-api are only names; GOCSPX- is a prefix.\n"
-        "AGE-SECRET-KEY-1 is how age private keys start.\n",
+        "AGE-SECRET-KEY-1 is how age private keys start.\n"
+        "lin_api_keys, r8_ and dapi are names; ntn_ and figd_ are only prefixes.\n"
+        "PMAK- keys and whsec_ secrets are explained in the docs.\n",
         encoding="utf-8",
     )
 
