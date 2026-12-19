@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The composite action accepts a `skip` input (space- or comma-separated check ids) that is passed as `--skip` to every run, so docs-only repositories or ones with an external CI service can opt out of a check (#106).
 - `secret-risk` flags Linear (`lin_api_`), Replicate (`r8_`), Databricks (`dapi`), Notion (`ntn_`), Postman (`PMAK-`), Stripe webhook signing (`whsec_`) and Figma (`figd_`) tokens anywhere on a line, reported without the value (#104).
 - `secret-risk` flags xAI (`xai-`), Grafana service-account (`glsa_`), Perplexity (`pplx-`), Google OAuth client secret (`GOCSPX-`) and age secret key (`AGE-SECRET-KEY-1`) tokens anywhere on a line, reported without the value (#102).
 - `repodoctor check --skip CHECK_ID` (repeatable) leaves a check out of the run, the score and the text, JSON and SARIF output; an unknown id exits 2 and lists the valid ones (#88).
