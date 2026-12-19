@@ -160,6 +160,7 @@ jobs:
 | `path` | `.` | Repository directory to check |
 | `min-score` | empty | Same as `--min-score`; empty means any warning fails the job |
 | `sarif` | `false` | Also write a SARIF 2.1.0 log and return its path as `sarif-file` |
+| `skip` | empty | Check ids to leave out, separated by spaces or commas (same ids as `--skip`, for example `ci tests`); an unknown id fails the job |
 
 The `score` output holds the 0-100 score. The job fails with the same exit code as `repodoctor check` (1 for failed checks or a score below `min-score`, 2 for a configuration error). Pin `@main` to a release tag or commit SHA in your own workflows.
 

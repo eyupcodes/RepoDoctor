@@ -33,7 +33,12 @@ def _check_script() -> str:
 
 
 def _run(
-    tmp_path: Path, target: Path, *, min_score: str = "", sarif: str = "false"
+    tmp_path: Path,
+    target: Path,
+    *,
+    min_score: str = "",
+    sarif: str = "false",
+    skip: str = "",
 ) -> tuple[subprocess.CompletedProcess[str], dict[str, str]]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -51,6 +56,7 @@ def _run(
         "TARGET": str(target),
         "MIN_SCORE": min_score,
         "WANT_SARIF": sarif,
+        "SKIP": skip,
     }
     done = subprocess.run(
         ["bash", "-e", "-c", _check_script()],
@@ -98,4 +104,32 @@ def test_sarif_input_writes_the_log_and_returns_its_path(tmp_path):
 def test_a_missing_target_is_a_configuration_error(tmp_path):
     done, outputs = _run(tmp_path, tmp_path / "missing")
     assert done.returncode == 2
+    assert "score" not in outputs
+
+
+def _bare_repository(tmp_path: Path) -> Path:
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    (bare / "README.md").write_text("# bare\n")
+    return bare
+
+
+def test_skip_input_leaves_checks_out_of_the_score_and_the_gate(tmp_path):
+    bare = _bare_repository(tmp_path)
+    first = tmp_path / "first"
+    first.mkdir()
+    done, _ = _run(first, bare, min_score="100")
+    assert done.returncode == 1
+    done, outputs = _run(
+        tmp_path, bare, skip="license gitignore, tests ci", sarif="true"
+    )
+    assert done.returncode == 0, done.stderr
+    assert outputs["score"] == "100"
+    assert "license" not in Path(outputs["sarif-file"]).read_text()
+
+
+def test_skip_input_with_an_unknown_id_is_a_configuration_error(tmp_path):
+    done, outputs = _run(tmp_path, _bare_repository(tmp_path), skip="nope")
+    assert done.returncode == 2
+    assert "nope" in done.stdout + done.stderr
     assert "score" not in outputs
