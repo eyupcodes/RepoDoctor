@@ -15,6 +15,9 @@ inputs:
   sarif:
     description: "'true' to also write a SARIF 2.1.0 log for code scanning upload."
     default: "false"
+  skip:
+    description: Check ids to leave out (readme, license, gitignore, tests, ci, secret-risk), separated by spaces or commas.
+    default: ""
 
 outputs:
   score:
@@ -38,13 +41,18 @@ runs:
         TARGET: ${{ inputs.path }}
         MIN_SCORE: ${{ inputs.min-score }}
         WANT_SARIF: ${{ inputs.sarif }}
+        SKIP: ${{ inputs.skip }}
       run: |
         args=()
         if [ -n "$MIN_SCORE" ]; then args+=(--min-score "$MIN_SCORE"); fi
+        # Every run gets the same --skip flags so the score output matches the gate.
+        skips=()
+        IFS=', ' read -ra skip_ids <<< "$SKIP"
+        for id in "${skip_ids[@]}"; do skips+=(--skip "$id"); done
         # The JSON run only reads the score; the last run decides the job result.
         json="$RUNNER_TEMP/repodoctor.json"
         set +e
-        repodoctor check "$TARGET" --json > "$json"
+        repodoctor check "$TARGET" --json "${skips[@]}" > "$json"
         status=$?
         set -e
         if [ "$status" -ge 2 ]; then cat "$json"; exit "$status"; fi
@@ -53,8 +61,8 @@ runs:
         if [ "$WANT_SARIF" = "true" ]; then
           sarif_file="$RUNNER_TEMP/repodoctor.sarif"
           set +e
-          repodoctor check "$TARGET" --sarif > "$sarif_file"
+          repodoctor check "$TARGET" --sarif "${skips[@]}" > "$sarif_file"
           set -e
         fi
         echo "sarif-file=$sarif_file" >> "$GITHUB_OUTPUT"
-        repodoctor check "$TARGET" "${args[@]}"
+        repodoctor check "$TARGET" "${skips[@]}" "${args[@]}"
