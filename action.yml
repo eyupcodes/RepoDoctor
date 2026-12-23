@@ -18,6 +18,9 @@ inputs:
   skip:
     description: Check ids to leave out (readme, license, gitignore, tests, ci, secret-risk), separated by spaces or commas.
     default: ""
+  exclude:
+    description: Globs of files the secret-risk check must not scan, such as test fixtures (.gitignore syntax, separated by spaces or commas, passed as --exclude).
+    default: ""
 
 outputs:
   score:
@@ -42,13 +45,16 @@ runs:
         MIN_SCORE: ${{ inputs.min-score }}
         WANT_SARIF: ${{ inputs.sarif }}
         SKIP: ${{ inputs.skip }}
+        EXCLUDE: ${{ inputs.exclude }}
       run: |
         args=()
         if [ -n "$MIN_SCORE" ]; then args+=(--min-score "$MIN_SCORE"); fi
-        # Every run gets the same --skip flags so the score output matches the gate.
+        # Every run gets the same --skip and --exclude flags so the score matches the gate.
         skips=()
         IFS=', ' read -ra skip_ids <<< "$SKIP"
         for id in "${skip_ids[@]}"; do skips+=(--skip "$id"); done
+        IFS=', ' read -ra exclude_globs <<< "$EXCLUDE"
+        for glob in "${exclude_globs[@]}"; do skips+=(--exclude "$glob"); done
         # The JSON run only reads the score; the last run decides the job result.
         json="$RUNNER_TEMP/repodoctor.json"
         set +e

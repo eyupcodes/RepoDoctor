@@ -958,3 +958,58 @@ def test_literal_password_next_to_a_vault_value_is_still_a_risk(tmp_path):
     assert _secret_paths(tmp_path, "vars.yml", content) == (
         "vars.yml:3 (credential assignment)",
     )
+
+
+def _secret_repository(tmp_path):
+    make_healthy_repository(tmp_path)
+    for directory in ("src", "tests/unit"):
+        (tmp_path / directory).mkdir(parents=True, exist_ok=True)
+    (tmp_path / "tests" / "unit" / "test_client.py").write_text(
+        'client = Client(api_key="fixture-value-123")\n', encoding="utf-8"
+    )
+    return scan_repository(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "pattern", ["tests/**", "tests", "tests/", "test_*.py", "tests/unit/*.py"]
+)
+def test_exclude_leaves_matching_files_out_of_the_secret_scan(tmp_path, pattern):
+    snapshot = _secret_repository(tmp_path)
+
+    assert evaluate_repository(snapshot)[-1].status is CheckStatus.FAIL
+    excluded = evaluate_repository(snapshot, exclude=(pattern,))[-1]
+
+    assert excluded.status is CheckStatus.PASS
+
+
+def test_exclude_does_not_hide_secrets_in_other_files(tmp_path):
+    snapshot = _secret_repository(tmp_path)
+    (tmp_path / "src" / "client.py").write_text(
+        'client = Client(api_key="fixture-value-456")\n', encoding="utf-8"
+    )
+    snapshot = scan_repository(tmp_path)
+
+    secret_check = evaluate_repository(snapshot, exclude=("tests/**",))[-1]
+
+    assert secret_check.status is CheckStatus.FAIL
+    assert secret_check.paths == ("src/client.py:1 (credential assignment)",)
+
+
+def test_exclude_anchors_a_pattern_with_a_slash_to_the_scanned_directory(tmp_path):
+    snapshot = _secret_repository(tmp_path)
+
+    secret_check = evaluate_repository(snapshot, exclude=("unit/*.py",))[-1]
+
+    assert secret_check.status is CheckStatus.FAIL
+
+
+def test_exclude_also_covers_unignored_environment_files(tmp_path):
+    make_healthy_repository(tmp_path)
+    (tmp_path / "examples").mkdir()
+    (tmp_path / "examples" / "demo.env").write_text("DEBUG=1\n", encoding="utf-8")
+    snapshot = scan_repository(tmp_path)
+
+    assert evaluate_repository(snapshot)[-1].status is CheckStatus.WARNING
+    assert evaluate_repository(snapshot, exclude=("examples/",))[-1].status is (
+        CheckStatus.PASS
+    )

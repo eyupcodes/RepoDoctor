@@ -77,6 +77,18 @@ def check(
             ),
         ),
     ] = None,
+    exclude: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--exclude",
+            metavar="GLOB",
+            help=(
+                "Do not scan files matching this .gitignore-style glob (or inside a "
+                "matching directory) for secrets, for example 'tests/**'; repeat "
+                "for several. Other checks are unaffected."
+            ),
+        ),
+    ] = None,
 ) -> None:
     """Validate a repository target for analysis."""
     if as_json and as_sarif:
@@ -97,7 +109,7 @@ def check(
         typer.echo(f"Error: {error}", err=True)
         raise typer.Exit(code=2) from error
 
-    result = run(config, skipped)
+    result = run(config, skipped, tuple(exclude or ()))
     if as_json:
         typer.echo(json.dumps(result_to_dict(result), ensure_ascii=True))
     elif as_sarif:

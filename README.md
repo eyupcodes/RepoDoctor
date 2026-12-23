@@ -112,6 +112,8 @@ repodoctor check examples/risky-repository
 
 To suppress a reviewed `secret-risk` finding (for example a fake credential in a test fixture), put `repodoctor: ignore` on the same line, usually in a comment: `password = "fixture"  # repodoctor: ignore`. Only that line is skipped.
 
+To leave whole paths out of the `secret-risk` scan, such as test fixtures, pass `--exclude GLOB` (repeatable): `repodoctor check --exclude 'tests/**' --exclude 'docs/examples/'`. Globs use `.gitignore` syntax relative to the checked directory (a pattern with a slash is anchored to it, one without matches a name at any depth), and a file inside a matching directory is skipped too. Excluded files are also left out of the unignored-environment-file warning; every other check still sees them, and a secret in any other file still fails the run.
+
 **Score calculation:** `max(0, 100 - sum(penalties))`.
 
 ### Exit Codes
@@ -161,6 +163,7 @@ jobs:
 | `min-score` | empty | Same as `--min-score`; empty means any warning fails the job |
 | `sarif` | `false` | Also write a SARIF 2.1.0 log and return its path as `sarif-file` |
 | `skip` | empty | Check ids to leave out, separated by spaces or commas (same ids as `--skip`, for example `ci tests`); an unknown id fails the job |
+| `exclude` | empty | Globs of files the secret scan must not read, separated by spaces or commas (same as `--exclude`, for example `tests/**`) |
 
 The `score` output holds the 0-100 score. The job fails with the same exit code as `repodoctor check` (1 for failed checks or a score below `min-score`, 2 for a configuration error). Pin `@main` to a release tag or commit SHA in your own workflows.
 
