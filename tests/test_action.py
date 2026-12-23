@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -39,6 +40,7 @@ def _run(
     min_score: str = "",
     sarif: str = "false",
     skip: str = "",
+    exclude: str = "",
 ) -> tuple[subprocess.CompletedProcess[str], dict[str, str]]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -57,6 +59,7 @@ def _run(
         "MIN_SCORE": min_score,
         "WANT_SARIF": sarif,
         "SKIP": skip,
+        "EXCLUDE": exclude,
     }
     done = subprocess.run(
         ["bash", "-e", "-c", _check_script()],
@@ -133,3 +136,18 @@ def test_skip_input_with_an_unknown_id_is_a_configuration_error(tmp_path):
     assert done.returncode == 2
     assert "nope" in done.stdout + done.stderr
     assert "score" not in outputs
+
+
+def test_exclude_input_keeps_fixtures_out_of_the_secret_scan(tmp_path):
+    repo = tmp_path / "repo"
+    shutil.copytree(HEALTHY, repo)
+    fixtures = repo / "tests" / "fixtures"
+    fixtures.mkdir(parents=True, exist_ok=True)
+    (fixtures / "client.py").write_text('Client(api_key="fixture-123")\n')
+    first = tmp_path / "first"
+    first.mkdir()
+    done, _ = _run(first, repo)
+    assert done.returncode == 1
+    done, outputs = _run(tmp_path, repo, exclude="docs/** tests/fixtures/**")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert outputs["score"] == "100"

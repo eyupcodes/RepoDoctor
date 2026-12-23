@@ -245,3 +245,36 @@ def test_skip_rejects_an_unknown_check_id(tmp_path):
     assert result.exit_code == 2
     assert "nope" in result.output
     assert "readme" in result.output
+
+
+def test_exclude_leaves_fixture_secrets_out_of_the_scan(tmp_path):
+    make_healthy_repository(tmp_path)
+    (tmp_path / "tests" / "fixtures").mkdir()
+    (tmp_path / "tests" / "fixtures" / "client.py").write_text(
+        'Client(api_key="fixture-123")\n', encoding="utf-8"
+    )
+
+    failing = runner.invoke(app, ["check", str(tmp_path)])
+    excluding = runner.invoke(
+        app, ["check", str(tmp_path), "--exclude", "tests/fixtures/**"]
+    )
+
+    assert failing.exit_code == 1
+    assert "tests/fixtures/client.py:1" in failing.stdout
+    assert excluding.exit_code == 0
+    assert "Score: 100/100" in excluding.stdout
+
+
+def test_exclude_can_be_repeated_and_never_hides_other_files(tmp_path):
+    make_healthy_repository(tmp_path)
+    for name in ("a", "b", "c"):
+        (tmp_path / f"{name}.py").write_text(f'api_key = "value-{name}-123"\n')
+
+    result = runner.invoke(
+        app,
+        ["check", str(tmp_path), "--exclude", "a.py", "--exclude", "b.py", "--json"],
+    )
+
+    secret = json.loads(result.stdout)["checks"][-1]
+    assert secret["paths"] == ["c.py:1 (credential assignment)"]
+    assert result.exit_code == 1
