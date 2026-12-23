@@ -1,5 +1,5 @@
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import lru_cache
 from pathlib import PurePosixPath
 
@@ -387,11 +387,15 @@ def _is_gitignored(snapshot: RepositorySnapshot, path: str) -> bool:
     ) or _ignore_state(rules, parts, is_dir=False)
 
 
-def _unignored_env_files(snapshot: RepositorySnapshot) -> tuple[str, ...]:
+def _unignored_env_files(
+    snapshot: RepositorySnapshot, exclude: Sequence[str] = ()
+) -> tuple[str, ...]:
     return tuple(
         f"{path} (environment file not excluded by .gitignore)"
         for path in snapshot.files
-        if _is_env_file(PurePosixPath(path).name) and not _is_gitignored(snapshot, path)
+        if _is_env_file(PurePosixPath(path).name)
+        and not _is_excluded(path, exclude)
+        and not _is_gitignored(snapshot, path)
     )
 
 
@@ -445,9 +449,31 @@ def _structural_results(snapshot: RepositorySnapshot) -> tuple[CheckResult, ...]
     return tuple(results)
 
 
-def _secret_result(snapshot: RepositorySnapshot) -> CheckResult:
+def _is_excluded(path: str, patterns: Sequence[str]) -> bool:
+    """Whether ``path`` or one of its parent directories matches an exclude glob.
+
+    Globs use ``.gitignore`` syntax: a pattern with a slash is anchored to the
+    scanned directory, one without matches a name at any depth.
+    """
+    if not patterns:
+        return False
+    parts = PurePosixPath(path).parts
+    candidates = [("/".join(parts[:depth]), True) for depth in range(1, len(parts))]
+    candidates.append((path, False))
+    return any(
+        _gitignore_matches(pattern, relative, is_dir)
+        for pattern in patterns
+        for relative, is_dir in candidates
+    )
+
+
+def _secret_result(
+    snapshot: RepositorySnapshot, exclude: Sequence[str] = ()
+) -> CheckResult:
     findings: set[tuple[str, int, str]] = set()
     for content in snapshot.contents:
+        if _is_excluded(content.path, exclude):
+            continue
         for line_number, line in enumerate(content.lines, start=1):
             if IGNORE_MARKER in line:
                 continue
@@ -513,7 +539,7 @@ def _secret_result(snapshot: RepositorySnapshot) -> CheckResult:
                 for path, line_number, kind in sorted(findings)
             ),
         )
-    unignored_env = _unignored_env_files(snapshot)
+    unignored_env = _unignored_env_files(snapshot, exclude)
     if unignored_env:
         return CheckResult(
             id="secret-risk",
@@ -538,11 +564,16 @@ CHECK_IDS = (*(identifier for identifier, _, _ in STRUCTURAL_CHECKS), SECRET_CHE
 
 
 def evaluate_repository(
-    snapshot: RepositorySnapshot, skip: frozenset[str] = frozenset()
+    snapshot: RepositorySnapshot,
+    skip: frozenset[str] = frozenset(),
+    exclude: Sequence[str] = (),
 ) -> tuple[CheckResult, ...]:
-    """Run every check except the ids in ``skip``."""
+    """Run every check except the ids in ``skip``.
+
+    Files matching a glob in ``exclude`` are not read by ``secret-risk``.
+    """
     unknown = skip.difference(CHECK_IDS)
     if unknown:
         raise ValueError(f"Unknown check id(s): {', '.join(sorted(unknown))}")
-    results = (*_structural_results(snapshot), _secret_result(snapshot))
+    results = (*_structural_results(snapshot), _secret_result(snapshot, exclude))
     return tuple(result for result in results if result.id not in skip)
