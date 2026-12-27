@@ -1,5 +1,9 @@
+import json
+import os
+import sys
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from repodoctor import __version__
@@ -148,6 +152,30 @@ def test_path_sanitizer_escapes_c0_and_del():
     assert "\\x00" in sanitized
     assert "\\x07" in sanitized
     assert "\\x7f" in sanitized
+
+
+def test_path_sanitizer_escapes_undecodable_bytes():
+    raw = os.fsdecode(b"bad\xff.py")
+    assert _sanitize_relative_path(raw) == "bad\\xff.py"
+    assert _sanitize_relative_path("a\ud800b") == "a\\ud800b"
+    assert _sanitize_relative_path("café.py") == "café.py"
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="needs raw byte file names")
+@pytest.mark.parametrize(
+    ("flag", "expected"), [("--json", "bad\\\\xff.py"), ("--sarif", "bad%5Cxff.py")]
+)
+def test_non_utf8_file_name_keeps_json_and_sarif_valid(tmp_path, flag, expected):
+    make_healthy_repository(tmp_path)
+    raw_name = os.path.join(os.fsencode(tmp_path), b"bad\xff.py")
+    with open(raw_name, "w", encoding="utf-8") as handle:
+        handle.write("password = 'hunter22xyz'\n")
+
+    result = runner.invoke(app, ["check", str(tmp_path), flag])
+
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+    json.loads(result.output)  # strict JSON: no lone surrogates
+    assert expected in result.output
 
 
 def test_report_escape_control_codes():

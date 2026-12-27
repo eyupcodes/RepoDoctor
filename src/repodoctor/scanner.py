@@ -37,6 +37,12 @@ def _sanitize_relative_path(path: str) -> str:
             escaped.append("\\x1b")
         elif 0 <= code < 32 or code == 127:
             escaped.append(f"\\x{code:02x}")
+        elif 0xDC80 <= code <= 0xDCFF:
+            # A raw byte that is not valid UTF-8 (surrogateescape); it cannot be
+            # encoded in JSON or SARIF output, so show the byte instead.
+            escaped.append(f"\\x{code - 0xDC00:02x}")
+        elif 0xD800 <= code <= 0xDFFF:
+            escaped.append(f"\\u{code:04x}")
         else:
             escaped.append(char)
     return "".join(escaped)
