@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A file name that is not valid UTF-8 no longer crashes `--sarif` with `UnicodeEncodeError` or puts a lone surrogate in `--json`; the undecodable byte is shown as `\xNN`, like control characters (#110).
 - A `.gitignore` rule with a reversed character range (`[z-a]*`) or a literal `]` first in a class (`[!]a]x`) no longer crashes `repodoctor check` with a traceback; the class is read the way git reads it, and an unusable one matches nothing (#100).
 - `secret-risk` detects `-----BEGIN PGP PRIVATE KEY BLOCK-----` as a private key and no longer reports an Ansible `!vault` encrypted value as a credential assignment (#98).
 - `secret-risk` no longer reports the `tiktoken` package name (`tiktoken==0.14.0`, `"tiktoken": "0.14.0"`) or a parameter that falls back to code (`api_key = api_key or os.getenv(...)`); a quoted non-empty fallback such as `password or "hunter22"` is still reported (#96).
