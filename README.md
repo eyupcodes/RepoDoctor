@@ -128,6 +128,20 @@ With `--min-score N` (0-100) warnings alone no longer fail the run: the exit cod
 
 With `--skip CHECK_ID` (repeatable) a check is not run, scored or reported, for example `repodoctor check --skip tests --skip ci` for a docs-only repository or one that uses an external CI service. Valid ids are `readme`, `license`, `gitignore`, `tests`, `ci` and `secret-risk`; an unknown id exits `2`.
 
+
+### Project settings
+
+Keep the options in the repository instead of repeating them on every command. `repodoctor check` reads `.repodoctor.toml` in the checked directory, or the `[tool.repodoctor]` table of its `pyproject.toml` (the dedicated file wins when both exist):
+
+```toml
+# .repodoctor.toml  (or [tool.repodoctor] in pyproject.toml)
+skip = ["ci"]
+exclude = ["tests/**"]
+min-score = 90
+```
+
+`skip` and `exclude` take the same values as `--skip` and `--exclude`; command-line values are added to them, and `--min-score` overrides the file. Unknown keys, wrong types, unknown check ids and invalid TOML exit `2` with a message that names the file. The composite action picks the file up too, because it checks the same directory.
+
 ---
 
 ## GitHub Action

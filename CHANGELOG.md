@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `repodoctor check` reads `skip`, `exclude` and `min-score` from `.repodoctor.toml` or the `[tool.repodoctor]` table of `pyproject.toml` in the checked directory; `--skip` and `--exclude` add to the file's lists, `--min-score` overrides it, and an unknown key, wrong type, unknown check id or invalid TOML exits 2 naming the file (#112).
 - `repodoctor check --exclude GLOB` (repeatable) and the composite action's `exclude` input leave matching files, such as test fixtures with fake credentials, out of the `secret-risk` scan; `run(..., exclude=...)` and `evaluate_repository(..., exclude=...)` take the same globs, and every other file is still scanned (#108).
 - The composite action accepts a `skip` input (space- or comma-separated check ids) that is passed as `--skip` to every run, so docs-only repositories or ones with an external CI service can opt out of a check (#106).
 - `secret-risk` flags Linear (`lin_api_`), Replicate (`r8_`), Databricks (`dapi`), Notion (`ntn_`), Postman (`PMAK-`), Stripe webhook signing (`whsec_`) and Figma (`figd_`) tokens anywhere on a line, reported without the value (#104).
