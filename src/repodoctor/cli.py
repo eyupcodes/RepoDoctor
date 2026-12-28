@@ -8,7 +8,7 @@ from rich.console import Console
 from repodoctor import __version__
 from repodoctor.app import run
 from repodoctor.checks import CHECK_IDS
-from repodoctor.config import ConfigError, RepoDoctorConfig
+from repodoctor.config import ConfigError, RepoDoctorConfig, load_settings
 from repodoctor.report import render_report, result_to_dict
 from repodoctor.sarif import result_to_sarif
 
@@ -62,7 +62,8 @@ def check(
             max=100,
             help=(
                 "Exit 1 only if the score is below this value or a check failed; "
-                "warnings alone no longer fail the run."
+                "warnings alone no longer fail the run. Overrides 'min-score' "
+                "from .repodoctor.toml."
             ),
         ),
     ] = None,
@@ -73,7 +74,7 @@ def check(
             metavar="CHECK_ID",
             help=(
                 "Do not run, score or report this check; repeat to skip several "
-                f"({', '.join(CHECK_IDS)})."
+                f"({', '.join(CHECK_IDS)}). Added to 'skip' from .repodoctor.toml."
             ),
         ),
     ] = None,
@@ -105,11 +106,17 @@ def check(
         raise typer.Exit(code=2)
     try:
         config = RepoDoctorConfig.from_target(target)
+        settings = load_settings(config.target)
     except ConfigError as error:
         typer.echo(f"Error: {error}", err=True)
         raise typer.Exit(code=2) from error
 
-    result = run(config, skipped, tuple(exclude or ()))
+    skipped = skipped.union(settings.skip)
+    excluded = (*settings.exclude, *(exclude or ()))
+    if min_score is None:
+        min_score = settings.min_score
+
+    result = run(config, skipped, excluded)
     if as_json:
         typer.echo(json.dumps(result_to_dict(result), ensure_ascii=True))
     elif as_sarif:

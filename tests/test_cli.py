@@ -278,3 +278,61 @@ def test_exclude_can_be_repeated_and_never_hides_other_files(tmp_path):
     secret = json.loads(result.stdout)["checks"][-1]
     assert secret["paths"] == ["c.py:1 (credential assignment)"]
     assert result.exit_code == 1
+
+
+def _secret_repository(root):
+    make_healthy_repository(root)
+    (root / "tests" / "fixture.py").write_text(
+        'password = "hunter2hunter2"\n', encoding="utf-8"
+    )
+
+
+def test_settings_file_skips_checks_and_excludes_files(tmp_path):
+    _secret_repository(tmp_path)
+    assert runner.invoke(app, ["check", str(tmp_path)]).exit_code == 1
+
+    (tmp_path / ".repodoctor.toml").write_text(
+        'skip = ["ci"]\nexclude = ["tests/**"]\n', encoding="utf-8"
+    )
+    result = runner.invoke(app, ["check", str(tmp_path), "--json"])
+
+    assert result.exit_code == 0
+    checks = {check["id"] for check in json.loads(result.stdout)["checks"]}
+    assert "ci" not in checks
+    assert "secret-risk" in checks
+
+
+def test_cli_options_add_to_the_settings_file(tmp_path):
+    make_healthy_repository(tmp_path)
+    (tmp_path / ".repodoctor.toml").write_text('skip = ["ci"]\n', encoding="utf-8")
+
+    result = runner.invoke(app, ["check", str(tmp_path), "--skip", "tests", "--json"])
+
+    checks = {check["id"] for check in json.loads(result.stdout)["checks"]}
+    assert "ci" not in checks and "tests" not in checks
+    assert "readme" in checks
+
+
+def test_min_score_comes_from_settings_and_the_flag_overrides_it(tmp_path):
+    make_healthy_repository(tmp_path)
+    (tmp_path / ".gitignore").write_text("build/\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("MODE=dev\n", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text(
+        "[tool.repodoctor]\nmin-score = 100\n", encoding="utf-8"
+    )
+
+    assert runner.invoke(app, ["check", str(tmp_path)]).exit_code == 1
+    assert (
+        runner.invoke(app, ["check", str(tmp_path), "--min-score", "90"]).exit_code == 0
+    )
+
+
+def test_invalid_settings_file_exits_with_code_two(tmp_path):
+    make_healthy_repository(tmp_path)
+    (tmp_path / ".repodoctor.toml").write_text('skip = ["nope"]\n', encoding="utf-8")
+
+    result = runner.invoke(app, ["check", str(tmp_path)])
+
+    assert result.exit_code == 2
+    assert ".repodoctor.toml" in result.output
+    assert "unknown check id" in result.output
