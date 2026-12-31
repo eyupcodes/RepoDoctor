@@ -399,7 +399,15 @@ def _unignored_env_files(
     )
 
 
-_DOCUMENT_CHECKS = {"readme": _is_readme, "license": _is_license}
+def _is_gitignore(path: str) -> bool:
+    return path == ".gitignore"
+
+
+_DOCUMENT_CHECKS = {
+    "readme": _is_readme,
+    "license": _is_license,
+    "gitignore": _is_gitignore,
+}
 
 
 def _blank_documents(

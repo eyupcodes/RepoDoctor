@@ -819,6 +819,25 @@ def test_empty_readme_and_license_fail(tmp_path, text):
     assert checks["license"].paths == ("LICENSE",)
 
 
+@pytest.mark.parametrize("text", ["", " \n\t\r\n\n"])
+def test_empty_gitignore_fails(tmp_path, text):
+    make_healthy_repository(tmp_path)
+    (tmp_path / ".gitignore").write_text(text, encoding="utf-8")
+
+    check = _documents(tmp_path)["gitignore"]
+
+    assert check.status is CheckStatus.FAIL
+    assert check.summary == ".gitignore file is empty."
+    assert check.paths == (".gitignore",)
+
+
+def test_gitignore_with_only_a_comment_passes(tmp_path):
+    make_healthy_repository(tmp_path)
+    (tmp_path / ".gitignore").write_text("# nothing yet\n", encoding="utf-8")
+
+    assert _documents(tmp_path)["gitignore"].status is CheckStatus.PASS
+
+
 def test_one_non_empty_candidate_is_enough(tmp_path):
     make_healthy_repository(tmp_path)
     (tmp_path / "README.md").write_text("", encoding="utf-8")
